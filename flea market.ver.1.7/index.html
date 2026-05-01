@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+  <title>フリマ管理ノート Ultimate AI 統合版</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <h1>フリマ管理ノート Ultimate AI</h1>
+    <p class="lead">即返信・価格提案・相場AI・写真管理・分析まで軽快に使える</p>
+    <button id="themeToggle" class="theme-btn" type="button">🎨</button>
+    <button id="installBtn" class="install-btn" hidden>スマホに追加</button>
+  </header>
+
+  <div class="trust-badge">
+    🔒 データは端末内のみ保存・サーバー送信なし
+  </div>
+
+  <div id="installGuide" class="install-guide hidden">
+    <div>
+      <strong>📱 スマホに追加できます</strong>
+      <span>ホーム画面に追加すると、アプリのように開けます。</span>
+    </div>
+    <button type="button" id="installGuideBtn">追加する</button>
+    <button type="button" id="installGuideClose" aria-label="閉じる">×</button>
+  </div>
+
+
+  <div id="topAiScore" class="top-ai-score hidden">
+    <span id="topAiScoreText">○ 普通</span>
+    <small id="topAiScoreAdvice">価格を入れると判定します</small>
+  </div>
+
+  <div id="themePanel" class="theme-popup hidden">
+    <button type="button" data-theme="theme-purple" title="ラベンダーブルー">💜</button>
+    <button type="button" data-theme="theme-pink" title="さくらピンク">🌸</button>
+    <button type="button" data-theme="theme-mint" title="ミントグリーン">🌿</button>
+    <button type="button" data-theme="theme-beige" title="カフェベージュ">☕</button>
+    <button type="button" data-theme="theme-coral" title="コーラル">🧡</button>
+    <button type="button" data-theme="theme-navy" title="ネイビー">🌙</button>
+    <button type="button" data-theme="theme-green" title="利益グリーン">💰</button>
+  </div>
+
+  <main>
+    <div class="notice">
+      🔒 このアプリは入力データを端末内（ブラウザ内）にのみ保存します。サーバーへの送信や外部共有は行いません。<br>
+      ※ブラウザのデータ削除・機種変更・故障などでデータが消える可能性があるため、定期的にJSONバックアップしてください。
+    </div>
+
+    <section id="tab-speed" class="tab active">
+      <div class="panel hero-panel">
+        <h2>⚡ 即返信モード</h2>
+        <p class="note">ボタンを押すだけで返信例を作成してコピーします。</p>
+        <div id="quickReplyGrid" class="quick-grid"></div>
+
+        <label>返信メモ</label>
+        <input id="replyMemo" placeholder="例：3,000円 / 明日発送 / 日曜まで など" />
+
+        <label>返信例</label>
+        <textarea id="replyOutput" rows="6" readonly placeholder="ボタンを押すと返信例が出ます"></textarea>
+        <button id="copyReplyBtn" class="secondary wide">表示中の返信をコピー</button>
+      </div>
+
+      <div class="panel">
+        <h2>💰 価格提案</h2>
+        <div class="two">
+          <div>
+            <label>仕入れ価格</label>
+            <input id="cost" type="number" inputmode="numeric" placeholder="例：2000" />
+          </div>
+          <div>
+            <label>送料</label>
+            <input id="shipping" type="number" inputmode="numeric" placeholder="例：750" />
+            <div class="quick-shipping-row"><button type="button" onclick="document.getElementById('shipping').value=210; document.getElementById('shipping').dispatchEvent(new Event('input'))">210円</button><button type="button" onclick="document.getElementById('shipping').value=450; document.getElementById('shipping').dispatchEvent(new Event('input'))">450円</button><button type="button" onclick="document.getElementById('shipping').value=750; document.getElementById('shipping').dispatchEvent(new Event('input'))">750円</button></div>
+          </div>
+        </div>
+        <label>手数料率</label>
+        <select id="feeRate">
+          <option value="10">10%（メルカリ/ラクマ基本）</option>
+          <option value="8.6">8.6%（Yahoo）</option>
+          <option value="6">6%</option>
+          <option value="0">0%</option>
+        </select>
+        <button id="priceSuggestBtn" class="primary wide">価格を提案する</button>
+        <div id="priceResult" class="result-box"></div>
+      </div>
+
+      <div class="panel">
+        <h2>🎯 目標利益から逆算</h2>
+        <p class="note" style="margin-top:-10px;margin-bottom:10px;">上の「仕入れ価格」「送料」を使って計算します。</p>
+        <div class="two">
+          <div>
+            <label>絶対に欲しい利益額</label>
+            <input id="targetProfit" type="number" inputmode="numeric" placeholder="例：3000" />
+          </div>
+          <div>
+            <label>手数料率</label>
+            <select id="targetFeeRate">
+              <option value="10">10%（メルカリ/ラクマ）</option>
+              <option value="8.6">8.6%（Yahoo）</option>
+              <option value="0">0%</option>
+            </select>
+          </div>
+        </div>
+        <button id="calcTargetBtn" class="primary wide" style="background:#0d9488;margin-bottom:10px">必要な出品価格を計算する</button>
+        <div id="targetResult" class="result-box hidden"></div>
+      </div>
+
+      <div class="panel">
+        <h2>🤖 相場連動AI</h2>
+        <p class="note">外部サイトを勝手に取得せず、確認した相場価格を入力して安全に判定します。例：2500, 2980, 3200</p>
+        <label>相場価格</label>
+        <textarea id="marketPrices" rows="3" placeholder="例：2500, 2980, 3200, 3500"></textarea>
+        <label>出品予定価格</label>
+        <input id="planPrice" type="number" inputmode="numeric" placeholder="例：2980" />
+        <button id="marketAiBtn" class="primary wide">相場連動AIで判定</button>
+        <div id="marketResult" class="result-box"></div>
+      </div>
+    </section>
+
+    <section id="tab-home" class="tab">
+      <div class="summary-grid">
+        <div class="summary-card"><span>総売上</span><strong id="sumSales">0円</strong></div>
+        <div class="summary-card"><span>総利益</span><strong id="sumProfit">0円</strong></div>
+        <div class="summary-card"><span>出品中</span><strong id="sumListing">0件</strong></div>
+        <div class="summary-card"><span>売却済み</span><strong id="sumSold">0件</strong></div>
+      </div>
+
+      <div class="tool-row">
+        <input id="searchInput" class="search" placeholder="商品名・本文・メモで検索" />
+        <select id="filterStatus">
+          <option value="all">すべて</option>
+          <option value="出品中">出品中</option>
+          <option value="売却済み">売却済み</option>
+          <option value="取り下げ">取り下げ</option>
+        </select>
+      </div>
+
+      <div id="itemList" class="item-list"></div>
+    </section>
+
+    <section id="tab-add" class="tab">
+      <div class="panel">
+        <h2 id="formTitle">商品を登録</h2>
+        <input type="hidden" id="editId" />
+
+        <label>販売サイト</label>
+        <select id="platform">
+          <option value="メルカリ">メルカリ</option>
+          <option value="ラクマ">ラクマ</option>
+          <option value="Yahoo!フリマ">Yahoo!フリマ</option>
+        </select>
+
+        <label>カテゴリ</label>
+        <select id="category">
+          <option value="レディース・メンズ（ファッション）">レディース・メンズ（ファッション）</option>
+          <option value="ベビー・キッズ・マタニティ">ベビー・キッズ・マタニティ</option>
+          <option value="コスメ・美容・ヘアケア">コスメ・美容・ヘアケア</option>
+          <option value="食品・飲料・酒">食品・飲料・酒</option>
+          <option value="スマホ・家電・カメラ">スマホ・家電・カメラ</option>
+          <option value="テレビ・オーディオ・カメラ">テレビ・オーディオ・カメラ</option>
+          <option value="家具・インテリア">家具・インテリア</option>
+          <option value="キッチン・日用品・文具">キッチン・日用品・文具</option>
+          <option value="DIY・工具">DIY・工具</option>
+          <option value="ペット用品・生き物">ペット用品・生き物</option>
+          <option value="スポーツ・アウトドア・釣り・旅行">スポーツ・アウトドア・釣り・旅行</option>
+          <option value="車・バイク・自転車">車・バイク・自転車</option>
+          <option value="ゲーム・おもちゃ">ゲーム・おもちゃ</option>
+          <option value="CD・DVD・音楽・映像・チケット">CD・DVD・音楽・映像・チケット</option>
+          <option value="本・雑誌・コミック">本・雑誌・コミック</option>
+          <option value="楽器・手芸・コレクション">楽器・手芸・コレクション</option>
+          <option value="ハンドメイド">ハンドメイド</option>
+          <option value="ダイエット・健康">ダイエット・健康</option>
+          <option value="その他">その他</option>
+        </select>
+
+        <label>商品の状態</label>
+        <select id="condition">
+          <option value="新品・未使用">新品・未使用</option>
+          <option value="未使用に近い">未使用に近い</option>
+          <option value="目立った傷や汚れなし" selected>目立った傷や汚れなし</option>
+          <option value="やや傷や汚れあり">やや傷や汚れあり</option>
+          <option value="傷や汚れあり">傷や汚れあり</option>
+          <option value="全体的に状態が悪い">全体的に状態が悪い</option>
+        </select>
+
+        <div class="generator-buttons">
+          <button type="button" class="secondary" id="generateTitleBtn">タイトル自動生成</button>
+          <button type="button" class="secondary" id="generateDescBtn">説明文生成</button>
+        </div>
+
+        <div class="assist-workspace" id="assistWorkspace">
+          <div class="assist-header">
+            <div>
+              <h3>📷 スクショを見ながら出品アシスト</h3>
+              <p class="note">スクショは消さずに固定表示。右側でコピペ自動整形を使えます。</p>
+            </div>
+          </div>
+
+          <div class="assist-grid">
+            <div class="assist-shot">
+              <label class="photo-add-btn" for="screenshotInput">📷 スクショ取り込み（1タップ）</label>
+              <input id="screenshotInput" class="photo-input" type="file" accept="image/*" />
+              <button type="button" class="secondary wide clipboard-btn" id="readClipboardImageBtn">📋 クリップボード画像を読み込む</button>
+              <div id="screenshotPreview" class="screenshot-preview empty-shot">スクショを選ぶと、ここに固定表示されます</div>
+              <button type="button" class="secondary wide" id="addScreenshotToPhotosBtn">このスクショを商品写真に追加</button>
+            </div>
+
+            <div class="assist-form">
+              <div style="display:flex;justify-content:space-between;align-items:flex-end;">
+                <label style="margin-bottom:0">商品ページ・メモのコピペ</label>
+                <button type="button" onclick="document.getElementById('pasteTextInput').value=''; if(window.navigator.vibrate)navigator.vibrate(50);" style="background:rgba(239,68,68,.1);color:#ef4444;font-size:12px;padding:6px 12px;border-radius:12px;font-weight:700;margin-bottom:6px">クリア</button>
+              </div>
+              <textarea id="pasteTextInput" rows="7" placeholder="商品名・価格・状態・説明文などを貼り付け"></textarea>
+              <button type="button" class="primary wide" id="pasteAiBtn">✨ スクショを見ながら自動整形</button>
+
+              <div id="assistCandidates" class="assist-candidates hidden">
+                <h4>タイトル候補</h4>
+                <div id="assistTitleCandidates" class="title-candidate-row"></div>
+
+                <h4>価格候補</h4>
+                <div id="assistPriceCandidates" class="price-candidate-row"></div>
+
+                <h4>説明文プレビュー</h4>
+                <div id="assistDescPreview" class="result-box"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+
+        <label>商品名</label>
+        <input id="title" placeholder="例：サンプル商品 A" />
+
+        <label>本文</label>
+        <textarea id="description" rows="7" placeholder="商品の説明文を入力"></textarea>
+
+        <div class="two">
+          <div>
+            <label>出品価格</label>
+            <input id="listingPrice" type="number" inputmode="numeric" placeholder="例：3000" />
+          </div>
+          <div>
+            <label>仕入れ価格</label>
+            <input id="itemCost" type="number" inputmode="numeric" placeholder="例：1000" />
+          </div>
+        </div>
+
+        <button type="button" class="secondary wide" id="priceSuggestToFormBtn">上の価格提案を商品に反映</button>
+
+        <label>写真（最大20枚・自動軽量化）</label>
+        <label class="photo-add-btn" for="images">🖼 写真を選ぶ</label>
+        <input id="images" class="photo-input" type="file" accept="image/*" multiple />
+        <div id="imagePreview" class="image-preview"></div>
+        <p id="imageCount" class="note">0 / 20枚</p>
+
+        <label>メモ</label>
+        <textarea id="memo" rows="3" placeholder="仕入れ先・状態・注意点など"></textarea>
+
+        <div class="button-row">
+          <button class="primary" id="saveBtn">保存</button>
+          <button class="secondary" id="clearBtn">クリア</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-stats" class="tab">
+      <div class="panel">
+        <h2>集計・分析</h2>
+        <div class="analysis-grid" id="analysisGrid"></div>
+        <div id="analysisComment" class="analysis-comment"></div>
+
+        <div class="chart-grid">
+          <div class="chart-card">
+            <h3>月別 売上・利益グラフ</h3>
+            <canvas id="monthlyChart" height="230"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>カテゴリ別 利益グラフ</h3>
+            <canvas id="categoryChart" height="230"></canvas>
+          </div>
+        </div>
+
+        <div class="insight-panel" id="insightPanel"></div>
+
+        <h3>① 売れる時間帯分析</h3>
+        <div id="timeRankingList" class="ranking-list"></div>
+
+        <h3>② カテゴリランキング</h3>
+        <div id="categoryRankingList" class="ranking-list"></div>
+
+        <h3>③ 利益率ランキング</h3>
+        <div id="profitRateRankingList" class="ranking-list"></div>
+
+        <h3>カテゴリ別分析</h3>
+        <div id="categoryAnalysisList" class="category-analysis-list"></div>
+
+        <h3>利益ランキング</h3>
+        <div id="rankingList" class="ranking-list"></div>
+
+        <h3>改善アクション</h3>
+        <div id="actionList" class="action-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-tools" class="tab">
+      <div class="panel">
+        <h2>便利ツール</h2>
+
+        <h3>一括追加</h3>
+        <p class="note">商品ごとに空行で区切ります。1行目：販売サイト、2行目：商品名、3行目以降：説明文、最後の行：価格。</p>
+        <textarea id="bulkInput" rows="8" placeholder="メルカリ&#10;サンプル商品A&#10;状態良好です。&#10;3000"></textarea>
+        <button id="bulkImportBtn" class="primary wide">一括追加</button>
+
+        <h3>テンプレ保存</h3>
+        <button id="saveTemplateBtn" class="secondary wide">現在の入力をテンプレ保存</button>
+        <button id="loadTemplateBtn" class="secondary wide">テンプレ呼び出し</button>
+      </div>
+    </section>
+
+    <section id="tab-backup" class="tab">
+      <div class="panel">
+        <h2>バックアップ・出力</h2>
+        <p class="note">機種変更・ブラウザ削除に備えてJSONバックアップしてください。</p>
+
+        <div class="theme-panel">
+          <label>カラーテーマ</label>
+          <select id="themeSelect">
+            <option value="theme-purple">ラベンダーブルー</option>
+            <option value="theme-pink">さくらピンク</option>
+            <option value="theme-mint">ミントグリーン</option>
+            <option value="theme-beige">カフェベージュ</option>
+            <option value="theme-coral">コーラル</option>
+            <option value="theme-navy">ネイビー</option>
+            <option value="theme-green">利益グリーン</option>
+          </select>
+        </div>
+
+        <button class="primary wide" id="exportBtn">JSONをダウンロード</button>
+        <label class="file-label">JSONから復元<input id="importFile" type="file" accept="application/json,.json" /></label>
+        <button class="secondary wide" id="csvBtn">CSVをダウンロード</button>
+        <button class="danger wide" id="deleteAllBtn">全データ削除</button>
+
+        <div class="safety-panel">
+          <h3>🔒 安全仕様・注意事項</h3>
+          <p>
+            本アプリは、入力されたデータを端末内（ブラウザ内）にのみ保存します。
+            サーバーへの送信や外部への共有は行いません。
+          </p>
+          <p>
+            ブラウザのデータ削除・機種変更・端末故障などにより、データが消える可能性があります。
+            重要なデータは、JSONバックアップ機能を利用して定期的に保存してください。
+          </p>
+          <p>
+            本アプリは個人開発のツールです。本アプリの利用によって生じた損害・トラブルについて、
+            開発者は責任を負いません。ご自身の責任のもとでご利用ください。
+          </p>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button data-tab="speed" class="active">即使う</button>
+    <button data-tab="home">一覧</button>
+    <button data-tab="add">登録</button>
+    <button data-tab="stats">分析</button>
+    <button data-tab="tools">ツール</button>
+    <button data-tab="backup">保存</button>
+  </nav>
+
+  <div id="toast" class="toast" hidden></div>
+
+
+  <dialog id="quickEditDialog">
+    <form method="dialog" class="dialog-box">
+      <h2>クイック修正</h2>
+      <input type="hidden" id="quickEditId" />
+
+      <label>商品名</label>
+      <input id="quickEditTitle" />
+
+      <label>説明文</label>
+      <textarea id="quickEditDescription" rows="7"></textarea>
+
+      <label>出品価格</label>
+      <input id="quickEditPrice" type="number" inputmode="numeric" />
+
+      <label>仕入れ価格</label>
+      <input id="quickEditCost" type="number" inputmode="numeric" />
+
+      <label>メモ</label>
+      <textarea id="quickEditMemo" rows="3"></textarea>
+
+      <div class="button-row">
+        <button value="cancel" class="secondary">キャンセル</button>
+        <button value="ok" id="quickEditSaveBtn" class="primary">修正を保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="sellDialog">
+    <form method="dialog" class="dialog-box">
+      <h2>売却入力</h2>
+      <input type="hidden" id="sellId" />
+
+      <label>売れた金額</label>
+      <input id="soldPrice" type="number" inputmode="numeric" placeholder="例：3000" />
+
+      <label>送料</label>
+      <input id="soldShipping" type="number" inputmode="numeric" placeholder="例：750" />
+      <div class="quick-shipping-row" style="margin-bottom:14px"><button type="button" onclick="document.getElementById('soldShipping').value=210; document.getElementById('soldShipping').dispatchEvent(new Event('input'))">210円</button><button type="button" onclick="document.getElementById('soldShipping').value=450; document.getElementById('soldShipping').dispatchEvent(new Event('input'))">450円</button><button type="button" onclick="document.getElementById('soldShipping').value=750; document.getElementById('soldShipping').dispatchEvent(new Event('input'))">750円</button></div>
+
+      <label>手数料率</label>
+      <select id="soldFeeRate">
+        <option value="10">10%（メルカリ/ラクマ）</option>
+        <option value="8.6">8.6%（Yahoo）</option>
+        <option value="6">6%</option>
+        <option value="0">0%</option>
+      </select>
+
+      <div id="sellPreview" class="profit-preview">利益：<strong>0円</strong></div>
+
+      <div class="button-row">
+        <button value="cancel" class="secondary">キャンセル</button>
+        <button value="ok" id="confirmSellBtn" class="primary">売却済みにする</button>
+      </div>
+    </form>
+  </dialog>
+
+
+  <dialog id="tutorialDialog" class="tutorial-dialog">
+    <form method="dialog" class="dialog-box tutorial-box">
+      <h2>👋 はじめての使い方</h2>
+      <div class="tutorial-steps">
+        <div><strong>1. 即返信</strong><span>値下げ・発送・取り置きなどの返信文をすぐ作れます。</span></div>
+        <div><strong>2. 商品登録</strong><span>写真は最大20枚。スクショ取り込みやコピペ整形も使えます。</span></div>
+        <div><strong>3. 分析</strong><span>売れる時間帯・カテゴリ・利益率ランキングを確認できます。</span></div>
+        <div><strong>4. バックアップ</strong><span>大切なデータはJSONで定期的に保存してください。</span></div>
+      </div>
+      <label class="tutorial-check"><input type="checkbox" id="loadSampleDataCheck" checked> サンプルデータを入れて試す</label>
+      <div class="button-row">
+        <button value="cancel" class="secondary" id="skipTutorialBtn">あとで</button>
+        <button value="ok" class="primary" id="startTutorialBtn">使い始める</button>
+      </div>
+    </form>
+  </dialog>
+
+
+  <script src="./chart.umd.min.js"></script>
+  <script src="./main.js"></script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function (err) {
+      console.warn('Service worker registration failed:', err);
+    });
+  });
+}
+</script>
+
+</body>
+</html>
